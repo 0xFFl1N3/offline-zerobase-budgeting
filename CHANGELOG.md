@@ -2,6 +2,11 @@
 
 All notable changes to the budgeting app, one entry per update, newest first. The short release notes shown in the app are in RELEASES.md.
 
+## 0.20.6 – 2026-12-02
+
+### Changed
+- "+ New category …" no longer opens a window. The list turns, in its own place, into a name field with the group next to it (or "+ New group …" and a field for its name); ✓ or Enter creates the category and selects it, ✕ or Esc brings the list back unchanged. The list itself stays the browser's own, so phones keep their system picker. Enter there never submits the transaction form around it.
+
 ## 0.20.5 – 2026-12-02
 
 ### Added

@@ -173,7 +173,6 @@ export const en = {
   'mid.tip3': 'Give the rest to next month: switch to it with › and assign rent and the like there.',
   'mid.toBudget': 'Go to the budget',
   'catPick.new': '+ New category …',
-  'catPick.title': 'New category',
   'catPick.group': 'Group',
   'catPick.newGroup': '+ New group …',
   'catPick.errorGroup': 'Give the new group a name.',

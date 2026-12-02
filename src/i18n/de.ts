@@ -170,7 +170,6 @@ export const de: Messages = {
   'mid.tip3': 'Gib den Rest dem nächsten Monat: Wechsle mit › dorthin und weise dort Miete und Co. zu.',
   'mid.toBudget': 'Zum Budget',
   'catPick.new': '+ Neue Kategorie …',
-  'catPick.title': 'Neue Kategorie',
   'catPick.group': 'Gruppe',
   'catPick.newGroup': '+ Neue Gruppe …',
   'catPick.errorGroup': 'Gib der neuen Gruppe einen Namen.',
