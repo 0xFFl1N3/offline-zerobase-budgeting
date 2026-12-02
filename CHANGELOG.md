@@ -2,6 +2,14 @@
 
 All notable changes to the budgeting app, one entry per update, newest first. The short release notes shown in the app are in RELEASES.md.
 
+## 0.20.5 – 2026-12-02
+
+### Added
+- Every category list for transactions (the entry form and its split rows, the bank import, the balance adjustment when reconciling) ends with "+ New category …". It asks for the name and the group, or a new group, creates the category and selects it right away. A category or group of the same name is reused instead of made twice; cancelling keeps what was selected.
+
+### Changed
+- Dialogs are drawn at the end of the page, and a form inside a dialog no longer also submits the form it was opened from.
+
 ## 0.20.4 – 2026-12-02
 
 ### Added

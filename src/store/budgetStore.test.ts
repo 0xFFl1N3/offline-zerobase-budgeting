@@ -556,3 +556,19 @@ test('keeping the first month in the statistics is saved and goes along in backu
   await other.getState().importBackup(back.ok ? back.backup : (null as never));
   assert.equal(other.getState().keepFirstMonth, true);
 });
+
+test('a category made from a picker goes into an existing or a new group, and is not made twice', async () => {
+  const { store } = fresh();
+  await store.getState().completeSetup({ accountName: 'Checking', initialBalance: 100000, currency: 'EUR' });
+  await store.getState().addGroup('Living');
+  const living = store.getState().state.groups[0]!.id;
+  const rent = await store.getState().createCategory({ name: ' Rent ', groupId: living });
+  assert.equal(store.getState().state.categories.find((c) => c.id === rent)!.name, 'Rent');
+  assert.equal(await store.getState().createCategory({ name: 'rent', groupId: living }), rent, 'same name: the existing one');
+  const books = await store.getState().createCategory({ name: 'Books', newGroup: 'Learning' });
+  const { groups, categories } = store.getState().state;
+  assert.deepEqual(groups.map((g) => g.name), ['Living', 'Learning']);
+  assert.equal(groups.find((g) => g.id === categories.find((c) => c.id === books)!.groupId)!.name, 'Learning');
+  await store.getState().createCategory({ name: 'Courses', newGroup: 'learning' });
+  assert.equal(store.getState().state.groups.length, 2, 'a "new" group with an existing name is that group');
+});

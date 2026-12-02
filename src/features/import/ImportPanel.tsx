@@ -1,6 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { parseCsv } from '../../engine/csv.ts';
 import { findMatches, findTable, guessMapping, readRows, toTransactions, updateFromRow, type ColumnMapping, type CsvTable, type DateFormat, type ImportRow } from '../../engine/csvImport.ts';
+import { CategorySelect } from '../budget/CategorySelect.tsx';
 import { importSuggestion, payeeMemory, type ImportSuggestion } from '../../engine/payees.ts';
 import { isOffBudget } from '../../engine/budget.ts';
 import { formatMoney } from '../../engine/money.ts';
@@ -182,25 +183,17 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
   );
 
   const categorySelect = (row: ImportRow, choice: Choice) => (
-    <select
-      aria-label={t('import.categoryFor', { name: choice.payee || t('import.rowN', { n: row.line + 1 }) })}
-      value={choice.categoryId ?? ''}
-      onChange={(e) => {
-        setChoice(row, { categoryId: e.target.value || null, include: true });
-        setPicked(e.target.value ? row.line : null);
+    <CategorySelect
+      ariaLabel={t('import.categoryFor', { name: choice.payee || t('import.rowN', { n: row.line + 1 }) })}
+      value={choice.categoryId}
+      emptyLabel={row.amount! > 0 ? t('tx.income') : t('tx.chooseCategory')}
+      onChange={(categoryId) => {
+        setChoice(row, { categoryId, include: true });
+        setPicked(categoryId ? row.line : null);
         setByHand(new Set(byHand).add(row.line));
       }}
       className={`rounded border px-2 py-1 text-sm w-full ${choice.include && row.amount! < 0 && choice.categoryId === null ? 'border-amber-300 bg-amber-50' : 'border-slate-300 bg-white'}`}
-    >
-      <option value="">{row.amount! > 0 ? t('tx.income') : t('tx.chooseCategory')}</option>
-      {state.groups.filter((g) => !g.archived).map((g) => (
-        <optgroup key={g.id} label={g.name}>
-          {state.categories.filter((c) => c.groupId === g.id && !c.archived).map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+    />
   );
 
   /**

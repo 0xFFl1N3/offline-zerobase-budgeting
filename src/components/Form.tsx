@@ -14,6 +14,9 @@ export function Form({ onSubmit, ...rest }: Props) {
       {...rest}
       onSubmit={(e) => {
         e.preventDefault();
+        // React passes events up its own tree, also out of a dialog drawn elsewhere: a form inside a dialog that was
+        // opened from another form must not submit that one too.
+        e.stopPropagation();
         onSubmit(e);
       }}
     />

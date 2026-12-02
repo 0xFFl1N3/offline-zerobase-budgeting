@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { archivedCategoryIds, isOffBudget, runningBalances } from '../../engine/budget.ts';
+import { CategorySelect } from '../budget/CategorySelect.tsx';
+import { isOffBudget, runningBalances } from '../../engine/budget.ts';
 import { formatMoney, toAmountInput } from '../../engine/money.ts';
 import { parseAmountInput } from '../../engine/amountInput.ts';
 import { formatDate, toISODate } from '../../engine/months.ts';
@@ -189,23 +190,6 @@ export function TransactionsView() {
     () => (filters.accountId === 'all' ? null : runningBalances(state, filters.accountId)),
     [state, filters.accountId],
   );
-  /** The category choices; an archived category that is already selected stays selectable. */
-  const categoryOptions = (selectedId: string | null) => {
-    const archivedSelected = selectedId && archivedCategoryIds(state).has(selectedId) ? state.categories.find((c) => c.id === selectedId) : undefined;
-    return (
-      <>
-        {archivedSelected && <option value={archivedSelected.id}>{archivedSelected.name} (archived)</option>}
-        {state.groups.filter((g) => !g.archived).map((g) => (
-          <optgroup key={g.id} label={g.name}>
-            {state.categories.filter((c) => c.groupId === g.id && !c.archived).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </optgroup>
-        ))}
-      </>
-    );
-  };
-
   const total = parseAmountInput(amountText);
   const splitRemaining = splitRows && total !== null
     ? Math.abs(total) - splitRows.reduce((sum, r) => sum + Math.abs(parseAmountInput(r.text) ?? 0), 0)
@@ -306,10 +290,7 @@ export function TransactionsView() {
             // tracking account one has to be chosen.
             <label className="text-xs font-medium text-slate-600">
               {tr('tx.category')}
-              <select value={form.categoryId ?? ''} onChange={(e) => update({ categoryId: e.target.value || null })} className={`${field} mt-1 block`}>
-                <option value="">{tr('tx.chooseCategory')}</option>
-                {categoryOptions(form.categoryId)}
-              </select>
+              <CategorySelect value={form.categoryId} onChange={(categoryId) => update({ categoryId })} emptyLabel={tr('tx.chooseCategory')} className={`${field} mt-1 block`} />
             </label>
           )}
           {form.kind !== 'transfer' && (
@@ -350,10 +331,13 @@ export function TransactionsView() {
                 {splitRows ? (
                   <span className={`${field} mt-1 block border-dashed text-slate-500`}>{tr('tx.splitAcross')}</span>
                 ) : (
-                  <select id="tx-category" value={form.categoryId ?? ''} onChange={(e) => update({ categoryId: e.target.value || null })} className={`${field} mt-1 block`}>
-                    <option value="">{form.kind === 'inflow' ? tr('tx.income') : tr('tx.chooseCategory')}</option>
-                    {categoryOptions(form.categoryId)}
-                  </select>
+                  <CategorySelect
+                    id="tx-category"
+                    value={form.categoryId}
+                    onChange={(categoryId) => update({ categoryId })}
+                    emptyLabel={form.kind === 'inflow' ? tr('tx.income') : tr('tx.chooseCategory')}
+                    className={`${field} mt-1 block`}
+                  />
                 )}
               </div>
             </>
@@ -391,15 +375,13 @@ export function TransactionsView() {
           <div className="mt-3 space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
             {splitRows.map((row, i) => (
               <div key={i} className="flex flex-wrap items-center gap-3">
-                <select
-                  aria-label={tr('tx.partCategory', { n: i + 1 })}
-                  value={row.categoryId}
-                  onChange={(e) => setSplitRows(splitRows.map((r, j) => (j === i ? { ...r, categoryId: e.target.value } : r)))}
+                <CategorySelect
+                  ariaLabel={tr('tx.partCategory', { n: i + 1 })}
+                  value={row.categoryId || null}
+                  onChange={(categoryId) => setSplitRows((rows) => rows && rows.map((r, j) => (j === i ? { ...r, categoryId: categoryId ?? '' } : r)))}
+                  emptyLabel={tr('tx.chooseCategory')}
                   className={field}
-                >
-                  <option value="">{tr('tx.chooseCategory')}</option>
-                  {categoryOptions(row.categoryId)}
-                </select>
+                />
                 <input {...NO_AUTOFILL}
                   aria-label={tr('tx.partAmount', { n: i + 1 })}
                   value={row.text}

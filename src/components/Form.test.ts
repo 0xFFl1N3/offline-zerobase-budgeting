@@ -21,7 +21,7 @@ test('no plain <form> outside the shared Form component', () => {
   assert.deepEqual(plain, []);
 });
 
-test('the shared Form stops the browser submit before anything else', () => {
-  const source = readFileSync(join('src', 'components', 'Form.tsx'), 'utf8');
-  assert.match(source, /onSubmit=\{\(e\) => \{\s*e\.preventDefault\(\);\s*onSubmit\(e\);/);
+test('the shared Form stops the browser submit before anything else, and keeps it from outer forms', () => {
+  const source = readFileSync(join('src', 'components', 'Form.tsx'), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.match(source, /onSubmit=\{\(e\) => \{\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);\s*onSubmit\(e\);/);
 });

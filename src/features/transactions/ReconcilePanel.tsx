@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { CategorySelect } from '../budget/CategorySelect.tsx';
 import { formatMoney } from '../../engine/money.ts';
 import { parseAmountInput } from '../../engine/amountInput.ts';
 import { accountBalances } from '../../engine/reconcile.ts';
@@ -122,16 +123,12 @@ export function ReconcilePanel({ accountId }: { accountId: string }) {
               ) : (
               <label className="mt-2 block text-xs font-medium">
                 {t('rec.adjustmentCategory')}
-                <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setError(null); }} className={`${field} mt-1 block`}>
-                  <option value="">{difference > 0 ? t('tx.income') : t('tx.chooseCategory')}</option>
-                  {state.groups.filter((g) => !g.archived).map((g) => (
-                    <optgroup key={g.id} label={g.name}>
-                      {state.categories.filter((c) => c.groupId === g.id && !c.archived).map((c) => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <CategorySelect
+                  value={categoryId || null}
+                  onChange={(id) => { setCategoryId(id ?? ''); setError(null); }}
+                  emptyLabel={difference > 0 ? t('tx.income') : t('tx.chooseCategory')}
+                  className={`${field} mt-1 block`}
+                />
               </label>
               )}
             </div>

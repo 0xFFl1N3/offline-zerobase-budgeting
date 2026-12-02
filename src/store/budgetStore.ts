@@ -13,7 +13,7 @@ import { activeSeriesUsing, bookNext, pauseSeries, recurringFrom, setRecurringPa
 import { toISODate } from '../engine/months.ts';
 import { reconcile, withCleared } from '../engine/reconcile.ts';
 import type { Account, AccountType, BudgetState, Category, CategoryGroup, Cents, ClearedStatus, Frequency, Goal, GoalDraft, Month, Transaction } from '../engine/types.ts';
-import { planSuggestions, type GroupPick } from '../engine/suggestions.ts';
+import { planSuggestions, sameName, type GroupPick } from '../engine/suggestions.ts';
 import { RuleError } from '../engine/ruleError.ts';
 import { classify, markReported, type Problem } from '../i18n/errors.ts';
 import { connectTabs } from './tabSync.ts';
@@ -79,6 +79,11 @@ export interface BudgetStore {
   addGroup: (name: string) => Promise<void>;
   /** With `goal`, the category is created together with that goal. */
   addCategory: (groupId: string, name: string, goal?: GoalDraft) => Promise<void>;
+  /**
+   * A category made from a category picker: in an existing group, or in a new one named `newGroup`. Returns its id;
+   * a category of that name already in the group is reused instead of made twice.
+   */
+  createCategory: (input: { name: string; groupId?: string; newGroup?: string }) => Promise<string>;
   /** Creates what was picked from the suggestions (see planSuggestions); returns how many categories were added. */
   addSuggestions: (picks: GroupPick[]) => Promise<number>;
   /** Sets this month's Assigned amount for a category. */
@@ -336,6 +341,25 @@ export function createBudgetStore(db: BudgetDB, startMonth: Month = currentMonth
       set((s) => ({
         state: { ...s.state, categories: [...s.state.categories, category], goals: goal ? [...s.state.goals, goal] : s.state.goals },
       }));
+    },
+
+    createCategory: async ({ name, groupId, newGroup }) => {
+      const state = get().state;
+      const trimmed = name.trim().replace(/\s+/g, ' ');
+      const group = groupId ? state.groups.find((g) => g.id === groupId) : state.groups.find((g) => !g.archived && sameName(g.name, newGroup ?? ''));
+      const existing = group && state.categories.find((c) => c.groupId === group.id && !c.archived && sameName(c.name, trimmed));
+      if (existing) return existing.id;
+      const groups: CategoryGroup[] = [];
+      let id = group?.id;
+      if (!id) {
+        id = crypto.randomUUID();
+        groups.push({ id, name: (newGroup ?? '').trim(), sortOrder: state.groups.reduce((max, g) => Math.max(max, g.sortOrder + 1), 0), archived: false });
+      }
+      const sortOrder = state.categories.filter((c) => c.groupId === id).reduce((max, c) => Math.max(max, c.sortOrder + 1), 0);
+      const category: Category = { id: crypto.randomUUID(), groupId: id, name: trimmed, sortOrder, archived: false };
+      await repo.addGroupsAndCategories(db, groups, [category]);
+      set((s) => ({ state: { ...s.state, groups: [...s.state.groups, ...groups], categories: [...s.state.categories, category] } }));
+      return category.id;
     },
 
     addSuggestions: async (picks) => {

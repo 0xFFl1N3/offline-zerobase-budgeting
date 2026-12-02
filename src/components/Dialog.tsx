@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../i18n/i18n.ts';
 
 /**
@@ -27,7 +28,8 @@ export function Dialog({ title, onClose, children, wide = false }: { title: Reac
     };
   }, [onClose]);
 
-  return (
+  // Drawn at the end of the page, so a dialog opened from inside a form is not part of that form.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <button type="button" aria-label={t('common.close')} onClick={onClose} className="absolute inset-0 h-full w-full cursor-default bg-black/30 backdrop-blur-sm" />
       <div className={`relative flex max-h-[85vh] w-full flex-col rounded-lg bg-white shadow-xl ${wide ? 'max-w-2xl' : 'max-w-lg'}`}>
@@ -39,6 +41,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: Reac
         </div>
         <div className="overflow-y-auto px-5 py-4 text-sm">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

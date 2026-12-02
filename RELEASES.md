@@ -9,6 +9,7 @@ What changed for you in each release, newest first. The full technical list is i
 - Starting in the middle of a month? Setup now asks, and explains in three points what to assign first.
 - Bank import: categories are only filled in when a payee clearly always gets the same one, and rows worth a second look are marked.
 - Statistics leave out your first, usually incomplete month, so it doesn't pull averages down (can be switched off in Settings).
+- Missing a category while entering or importing? "+ New category …" at the end of the list creates it on the spot.
 
 ## 0.19 – Planning ahead
 2026-11-27
