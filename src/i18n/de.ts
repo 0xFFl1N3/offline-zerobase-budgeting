@@ -426,6 +426,10 @@ export const de: Messages = {
   'error.backupInvalid': 'Die Datei ist kein gültiges Backup ({detail}).',
 
   // CSV import
+  'import.suggested': 'Vorschlag',
+  'import.suggestedAlso': 'Vorschlag · früher auch: {list}',
+  'import.mixed': 'Bisher: {list} – bitte wählen',
+  'import.toCheck': { one: '1 Zeile stammt von einem Empfänger, der schon verschiedene Kategorien hatte: bitte prüfen (gelb markiert).', other: '{count} Zeilen stammen von Empfängern, die schon verschiedene Kategorien hatten: bitte prüfen (gelb markiert).' },
   'import.problemDate': 'Kein gültiges Datum',
   'import.problemAmount': 'Kein gültiger Betrag',
   'import.problemZero': 'Betrag ist null',

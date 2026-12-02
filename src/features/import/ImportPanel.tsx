@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { parseCsv } from '../../engine/csv.ts';
 import { findMatches, findTable, guessMapping, readRows, toTransactions, updateFromRow, type ColumnMapping, type CsvTable, type DateFormat, type ImportRow } from '../../engine/csvImport.ts';
-import { payeeMemory, suggestCategory } from '../../engine/payees.ts';
+import { importSuggestion, payeeMemory, type ImportSuggestion } from '../../engine/payees.ts';
 import { isOffBudget } from '../../engine/budget.ts';
 import { formatMoney } from '../../engine/money.ts';
 import { accountBalances } from '../../engine/reconcile.ts';
@@ -66,6 +66,8 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
   const [overrides, setOverrides] = useState<Map<number, Choice>>(new Map());
   // The row whose category was just picked by hand; it offers to fill the same payee's other rows.
   const [picked, setPicked] = useState<number | null>(null);
+  /** Rows whose category was chosen by hand: they no longer show how the suggestion came about. */
+  const [byHand, setByHand] = useState<ReadonlySet<number>>(new Set());
   const { run, error, setError } = useAction();
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -83,6 +85,7 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
     setMapping(loadMapping(found));
     setOverrides(new Map());
     setPicked(null);
+    setByHand(new Set());
   };
 
   const changeMapping = (patch: Partial<ColumnMapping>) => {
@@ -92,17 +95,19 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
     saveMapping(table, next);
     setOverrides(new Map());
     setPicked(null);
+    setByHand(new Set());
   };
 
   const rows = useMemo(() => (table && mapping ? readRows(table, mapping) : []), [table, mapping]);
   const matches = useMemo(() => findMatches(state, accountId, rows), [state, accountId, rows]);
   const memory = useMemo(() => payeeMemory(state), [state]);
 
+  const suggestionFor = (row: ImportRow): ImportSuggestion | null => (row.amount === null ? null : importSuggestion(memory, row.payee, row.amount));
   const choiceFor = (row: ImportRow): Choice =>
     overrides.get(row.line) ?? {
       include: row.problem === null && (!matches.has(row.line) || matches.get(row.line)!.kind === 'update'),
       payee: row.payee,
-      categoryId: row.amount === null ? null : suggestCategory(memory, row.payee, row.amount),
+      categoryId: suggestionFor(row)?.categoryId ?? null,
     };
   const setChoice = (row: ImportRow, patch: Partial<Choice>) =>
     setOverrides((m) => new Map(m).set(row.line, { ...choiceFor(row), ...patch }));
@@ -125,8 +130,10 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
   const fillOthers = (row: ImportRow) => {
     const categoryId = choiceFor(row).categoryId;
     const next = new Map(overrides);
-    for (const r of samePayeeWithout(row)) next.set(r.line, { ...choiceFor(r), categoryId });
+    const others = samePayeeWithout(row);
+    for (const r of others) next.set(r.line, { ...choiceFor(r), categoryId });
     setOverrides(next);
+    setByHand(new Set([...byHand, ...others.map((r) => r.line)]));
     setPicked(null);
   };
 
@@ -181,6 +188,7 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
       onChange={(e) => {
         setChoice(row, { categoryId: e.target.value || null, include: true });
         setPicked(e.target.value ? row.line : null);
+        setByHand(new Set(byHand).add(row.line));
       }}
       className={`rounded border px-2 py-1 text-sm w-full ${choice.include && row.amount! < 0 && choice.categoryId === null ? 'border-amber-300 bg-amber-50' : 'border-slate-300 bg-white'}`}
     >
@@ -194,6 +202,24 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
       ))}
     </select>
   );
+
+  /**
+   * Under a category the import filled in (or left empty): "Suggested", or, when the payee had other categories
+   * before, which ones, so those rows are easy to check. Gone once the category is chosen by hand.
+   */
+  const suggestionNote = (row: ImportRow) => {
+    const s = suggestionFor(row);
+    if (!s || s.sureness === 'none' || byHand.has(row.line) || row.problem !== null || updateOf(row)) return null;
+    const name = (id: string) => state.categories.find((c) => c.id === id)?.name ?? '?';
+    const list = (counts: ImportSuggestion['counts']) => counts.map((c) => `${name(c.categoryId)} ${c.count}×`).join(', ');
+    if (s.sureness === 'clear') return <span className="mt-0.5 block text-xs text-slate-500">{t('import.suggested')}</span>;
+    const text = s.sureness === 'mostly' ? t('import.suggestedAlso', { list: list(s.counts.slice(1)) }) : t('import.mixed', { list: list(s.counts) });
+    return <span className="mt-0.5 block text-xs text-amber-700">{text}</span>;
+  };
+  const toCheck = rows.filter((r) => {
+    const s = suggestionFor(r);
+    return s && (s.sureness === 'mostly' || s.sureness === 'mixed') && !byHand.has(r.line) && r.problem === null && !updateOf(r) && choiceFor(r).include;
+  }).length;
 
   const note = (row: ImportRow) => {
     if (row.problem) return <span className="text-red-600">{errorText(row.problem)}</span>;
@@ -287,6 +313,7 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
             </div>
           </details>
 
+          {toCheck > 0 && <p className="mt-3 text-sm text-amber-700">{t('import.toCheck', { count: toCheck })}</p>}
           <div className="mt-3 max-h-[28rem] overflow-auto rounded border border-slate-200">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-white text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -342,6 +369,7 @@ export function ImportPanel({ defaultAccountId, onClose }: { defaultAccountId: s
                       <td className="max-w-64 truncate px-2 py-1.5 text-slate-500" title={row.memo}>{row.memo}</td>
                       <td className="px-2 py-1.5">
                         {row.problem === null && (updateOf(row) ? <span className="text-slate-500">{categoryLabel(state, updateOf(row)!)}</span> : categorySelect(row, choice))}
+                        {suggestionNote(row)}
                         {picked === row.line && choice.categoryId !== null && samePayeeWithout(row).length > 0 && (
                           <button type="button" onClick={() => fillOthers(row)} className="mt-1 block text-left text-xs text-sky-700 hover:underline">
                             {t('import.useForOthers', { count: samePayeeWithout(row).length, payee: choice.payee.trim() })}

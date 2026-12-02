@@ -2,6 +2,12 @@
 
 All notable changes to the budgeting app, one entry per update, newest first. The short release notes shown in the app are in RELEASES.md.
 
+## 0.20.3 – 2026-12-02
+
+### Changed
+- The bank import no longer simply fills in the category a payee had last time. It looks at the payee's latest ten transactions: if they all had the same category, or at least 8 of 10 did, that one is filled in; if no category clearly leads (Amazon, sometimes household, sometimes books), the row stays empty and has to be chosen. A one-off, such as birthday shopping at REWE, no longer changes what REWE is filled in with.
+- Every filled-in category is marked "Suggested". Rows from payees that had other categories before are marked in amber with what they were ("Suggested · before also: Gifts 1×", or "So far: Hobbies 3×, Gifts 2× – please choose"), and a line above the list says how many such rows there are. The mark goes away once a row's category is chosen by hand.
+
 ## 0.20.2 – 2026-11-27
 
 ### Fixed

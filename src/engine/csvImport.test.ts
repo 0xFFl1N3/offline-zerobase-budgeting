@@ -119,10 +119,10 @@ test('matches: earlier imports by id, hand-entered ones by amount within three d
   assert.deepEqual([...findMatches(s, 'a', rows)], [[0, { kind: 'imported' }], [1, { kind: 'likely' }]]);
 });
 
-test('payee memory suggests the last category per payee, separately for refunds, skipping archived ones', () => {
+test('the import suggests a payee\'s category, separately for refunds, skipping archived ones', () => {
   const memory = payeeMemory(state([
     t({ payee: 'EDEKA', categoryId: 'food', date: '2026-10-01' }),
-    t({ payee: 'edeka ', categoryId: 'tv', date: '2026-09-01' }), // older
+    t({ payee: 'edeka ', categoryId: 'food', date: '2026-09-01' }),
     t({ payee: 'Netflix.com', categoryId: 'old' }),
     t({ payee: 'EDEKA', categoryId: 'tv', amount: 500 }), // a refund
   ]));

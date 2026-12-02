@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillFromPayee, payeeKey, payeeMemory, rememberedCategory, suggestPayees } from './payees.ts';
+import { fillFromPayee, importSuggestion, payeeKey, payeeMemory, rememberedCategory, suggestPayees } from './payees.ts';
 import type { BudgetState, Transaction } from './types.ts';
 
 let n = 0;
@@ -29,7 +29,7 @@ test('the memory keeps the last category, kind, spelling and how often a payee w
     tx('Rewe', '2026-02-01', -500, 'eat'),
     tx('Employer', '2026-03-28', 260000, null),
   ]));
-  assert.deepEqual(m.get('rewe'), { name: 'REWE', count: 3, lastDate: '2026-03-01', kind: 'outflow', categoryFor: { outflow: 'groc', inflow: null } });
+  assert.deepEqual(m.get('rewe'), { name: 'REWE', count: 3, lastDate: '2026-03-01', kind: 'outflow', categoryFor: { outflow: 'groc', inflow: null }, recent: { outflow: ['groc', 'eat', 'eat'], inflow: [] } });
   assert.equal(m.get('employer')!.kind, 'inflow');
 });
 
@@ -84,4 +84,26 @@ test('choosing a payee fills the category and kind from last time, but never ove
   assert.deepEqual(fillFromPayee(s, { ...empty, split: true }, m.get('rewe')!), {}, 'a split stays');
   assert.deepEqual(fillFromPayee(s, { ...empty, kind: 'transfer' }, m.get('rewe')!), {});
   assert.deepEqual(fillFromPayee(s, empty, m.get('old shop')!), {}, 'an archived category is not filled in');
+});
+
+test('the import fills in a category only when it clearly leads among the latest ten', () => {
+  const days = (n: number, cat: string, payee = 'REWE') => Array.from({ length: n }, (_, i) => tx(payee, `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, '0')}`, -1000, cat));
+  const suggest = (list: ReturnType<typeof tx>[], payee = 'REWE') => importSuggestion(payeeMemory(state(list)), payee, -1);
+
+  assert.deepEqual(suggest([]), { categoryId: null, sureness: 'none', counts: [] }, 'a new payee');
+  assert.equal(suggest(days(3, 'groc')).sureness, 'clear');
+
+  // 9 shopping trips and one birthday: still groceries, but marked as having had another category.
+  const rewe = [...days(9, 'groc'), tx('REWE', '2026-01-15', -4000, 'gifts')];
+  assert.deepEqual(suggest(rewe), { categoryId: 'groc', sureness: 'mostly', counts: [{ categoryId: 'groc', count: 9 }, { categoryId: 'gifts', count: 1 }] });
+
+  // Amazon, sometimes household, sometimes books: nothing filled in.
+  const amazon = [...days(3, 'eat', 'Amazon'), ...days(2, 'books', 'Amazon')];
+  const a = suggest(amazon, 'Amazon');
+  assert.deepEqual([a.categoryId, a.sureness, a.counts.map((c) => c.count)], [null, 'mixed', [3, 2]]);
+
+  assert.equal(suggest([tx('Shop', '2026-01-01', -1, 'a'), tx('Shop', '2026-01-02', -1, 'b')], 'Shop').sureness, 'mixed', 'two that differ');
+  // Only the latest ten count: an old one-off drops out.
+  const later = [tx('REWE', '2025-01-01', -4000, 'gifts'), ...days(10, 'groc')];
+  assert.equal(suggest(later).sureness, 'clear');
 });

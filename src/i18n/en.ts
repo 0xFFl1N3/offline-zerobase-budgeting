@@ -429,6 +429,10 @@ export const en = {
   'error.backupInvalid': '{detail}',
 
   // CSV import
+  'import.suggested': 'Suggested',
+  'import.suggestedAlso': 'Suggested · before also: {list}',
+  'import.mixed': 'So far: {list} – please choose',
+  'import.toCheck': { one: '1 row is from a payee that had different categories before: worth a look (marked in amber).', other: '{count} rows are from payees that had different categories before: worth a look (marked in amber).' },
   'import.problemDate': 'No valid date',
   'import.problemAmount': 'No valid amount',
   'import.problemZero': 'Amount is zero',
