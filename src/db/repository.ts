@@ -23,6 +23,8 @@ export interface Settings {
   lastBackupAt: string | null;
   /** The data is the sample data from the setup screen. */
   demo: boolean;
+  /** Statistics include the budget's first month (by default they leave it out, as it is usually incomplete). */
+  keepFirstMonth: boolean;
 }
 
 const DEFAULT_CURRENCY: Currency = 'EUR';
@@ -53,7 +55,7 @@ export async function loadAll(db: BudgetDB): Promise<{ state: BudgetState; setti
       transactions,
       recurring,
     },
-    settings: { currency, lastBackupAt: byKey.get('lastBackupAt') ?? null, demo: byKey.get('demo') === 'true' },
+    settings: { currency, lastBackupAt: byKey.get('lastBackupAt') ?? null, demo: byKey.get('demo') === 'true', keepFirstMonth: byKey.get('keepFirstMonth') === 'true' },
   };
 }
 
@@ -170,6 +172,8 @@ export async function saveSettings(db: BudgetDB, s: Settings) {
   else await db.settings.delete('lastBackupAt');
   if (s.demo) await db.settings.put({ key: 'demo', value: 'true' });
   else await db.settings.delete('demo');
+  if (s.keepFirstMonth) await db.settings.put({ key: 'keepFirstMonth', value: 'true' });
+  else await db.settings.delete('keepFirstMonth');
 }
 
 /** Replaces everything in the database with the given data, atomically. */

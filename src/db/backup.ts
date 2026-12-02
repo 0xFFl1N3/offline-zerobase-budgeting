@@ -26,14 +26,15 @@ export interface BackupFile {
   version: number;
   exportedAt: string;
   /** demo: the data is the app's sample data; it comes back as sample data when restored. */
-  settings: { currency: Currency; demo?: true };
+  settings: { currency: Currency; demo?: true; keepFirstMonth?: true };
   data: BudgetState;
 }
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: string };
 
-export function createBackup(state: BudgetState, currency: Currency, now: Date = new Date(), demo = false): BackupFile {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), settings: demo ? { currency, demo: true } : { currency }, data: state };
+export function createBackup(state: BudgetState, currency: Currency, now: Date = new Date(), demo = false, keepFirstMonth = false): BackupFile {
+  const settings = { currency, ...(demo ? { demo: true as const } : {}), ...(keepFirstMonth ? { keepFirstMonth: true as const } : {}) };
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), settings, data: state };
 }
 
 export const serializeBackup = (backup: BackupFile): string => JSON.stringify(backup, null, 2);
@@ -284,10 +285,12 @@ export function parseBackup(text: string): ParseResult {
     if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new RuleError('The backup has no valid version.');
     if (version > BACKUP_VERSION) throw new RuleError('This backup was made by a newer version of the app. Update the app first.');
     const settings = json['settings'];
-    const currency = isObj(settings) && settings['currency'] === 'USD' ? 'USD' : 'EUR';
+    const currency: Currency = isObj(settings) && settings['currency'] === 'USD' ? 'USD' : 'EUR';
     const exportedAt = typeof json['exportedAt'] === 'string' ? json['exportedAt'] : '';
     const demo = isObj(settings) && settings['demo'] === true;
-    return { ok: true, backup: { app: BACKUP_APP, version, exportedAt, settings: demo ? { currency, demo } : { currency }, data: parseData(json['data']) } };
+    const keepFirstMonth = isObj(settings) && settings['keepFirstMonth'] === true;
+    const parsedSettings = { currency, ...(demo ? { demo: true as const } : {}), ...(keepFirstMonth ? { keepFirstMonth: true as const } : {}) };
+    return { ok: true, backup: { app: BACKUP_APP, version, exportedAt, settings: parsedSettings, data: parseData(json['data']) } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'The backup file could not be read.' };
   }

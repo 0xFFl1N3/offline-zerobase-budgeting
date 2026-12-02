@@ -540,3 +540,19 @@ test('picked suggestions are created in one go, and picking again adds only what
   assert.equal(await store.getState().addSuggestions([{ group: 'Living', categories: ['Rent', 'Internet'] }]), 1);
   assert.deepEqual(store.getState().state.groups.map((g) => g.name), ['Living', 'Giving'], 'no second Living');
 });
+
+test('keeping the first month in the statistics is saved and goes along in backups', async () => {
+  const { db, store } = fresh();
+  await store.getState().completeSetup({ accountName: 'Checking', initialBalance: 100000, currency: 'EUR' });
+  assert.equal(store.getState().keepFirstMonth, false, 'left out by default');
+  await store.getState().setKeepFirstMonth(true);
+  const again = createBudgetStore(db, '2026-01');
+  await again.getState().load();
+  assert.equal(again.getState().keepFirstMonth, true);
+  const { createBackup, parseBackup, serializeBackup } = await import('../db/backup.ts');
+  const back = parseBackup(serializeBackup(createBackup(again.getState().state, 'EUR', new Date(), false, true)));
+  assert.ok(back.ok && back.backup.settings.keepFirstMonth === true);
+  const other = fresh().store;
+  await other.getState().importBackup(back.ok ? back.backup : (null as never));
+  assert.equal(other.getState().keepFirstMonth, true);
+});

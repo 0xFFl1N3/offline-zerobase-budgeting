@@ -126,3 +126,15 @@ test('top payees: merged ignoring case and spaces, latest spelling, refunds net,
   assert.equal(top1.others, 2);
   assert.equal(top1.total, 95500);
 });
+
+test('the first month is skipped unless kept, and only when something is left', async () => {
+  const { skippedFirstMonth, withoutFirstMonth } = await import('./reports.ts');
+  const s: BudgetState = { accounts: [], groups: [], categories: [], goals: [], recurring: [], monthlyBudgets: [],
+    transactions: [{ id: 't', accountId: 'a', date: '2026-11-20', payee: 'X', categoryId: null, memo: '', amount: 100, transferAccountId: null }] };
+  assert.equal(skippedFirstMonth(s, false), '2026-11');
+  assert.equal(skippedFirstMonth(s, true), undefined);
+  assert.deepEqual(withoutFirstMonth(['2026-10', '2026-11', '2026-12', '2027-01'], '2026-11'), ['2026-12', '2027-01'], 'with the empty months before it');
+  assert.deepEqual(withoutFirstMonth(['2026-12', '2027-01'], '2026-11'), ['2026-12', '2027-01'], 'range starts later');
+  assert.deepEqual(withoutFirstMonth(['2026-11'], '2026-11'), ['2026-11'], 'nothing else yet');
+  assert.deepEqual(withoutFirstMonth(['2026-11', '2026-12'], undefined), ['2026-11', '2026-12']);
+});

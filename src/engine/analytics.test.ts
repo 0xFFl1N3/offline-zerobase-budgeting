@@ -131,3 +131,11 @@ test('at most 8 named slices; the rest fold into Other even when they are large'
   assert.equal(other.amount, 9992 + 9991); // the two smallest
   assert.equal(r.slices.reduce((t, x) => t + x.amount, 0), r.total);
 });
+
+test('the monthly average can start after a skipped first month, unless that month is the one shown', () => {
+  const s = base([tx('2026-01-20', 'rent', -1000), tx('2026-02-05', 'rent', -30000), tx('2026-03-05', 'rent', -30000)]);
+  const r = spendingReport(s, 'monthly-average', '2026-03', 'category', '2026-01');
+  assert.deepEqual([r.fromMonth, r.divisor, r.total], ['2026-02', 2, 30000]);
+  assert.equal(spendingReport(s, 'monthly-average', '2026-01', 'category', '2026-01').total, 1000, 'only the first month so far: it stays');
+  assert.equal(spendingReport(s, 'monthly-average', '2026-03', 'category', '2025-11').fromMonth, '2026-01', 'skipped month in an earlier year');
+});

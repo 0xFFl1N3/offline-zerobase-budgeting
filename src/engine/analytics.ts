@@ -1,5 +1,5 @@
 import { categoryParts, offBudgetIds } from './budget.ts';
-import { monthOf } from './months.ts';
+import { addMonths, monthOf } from './months.ts';
 import type { BudgetState, Cents, Month } from './types.ts';
 
 export type ReportKind = 'month' | 'year-to-date' | 'monthly-average';
@@ -48,8 +48,10 @@ export function monthsWithData(state: BudgetState, from: Month, to: Month): Mont
  * Spending = outflows with a category (debt payments included), net of refunds booked to the same category;
  * other transfers and income are excluded.
  */
-export function spendingReport(state: BudgetState, kind: ReportKind, month: Month, groupBy: GroupBy): SpendingReport {
-  const fromMonth: Month = kind === 'month' ? month : `${month.slice(0, 4)}-01`;
+export function spendingReport(state: BudgetState, kind: ReportKind, month: Month, groupBy: GroupBy, skip?: Month): SpendingReport {
+  let fromMonth: Month = kind === 'month' ? month : `${month.slice(0, 4)}-01`;
+  // The monthly average starts after a skipped first month (see skippedFirstMonth), unless that is the month shown.
+  if (kind === 'monthly-average' && skip !== undefined && fromMonth <= skip && skip < month) fromMonth = addMonths(skip, 1);
   const spentByCategory = new Map<string, Cents>();
   let uncategorizedCount = 0;
   const off = offBudgetIds(state);

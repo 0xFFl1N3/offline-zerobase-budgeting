@@ -54,6 +54,11 @@ export const en = {
   'setup.errorBalance': 'Enter the current balance, e.g. 1500 or 1,500.00.',
 
   // Settings
+  'settings.statistics': 'Statistics',
+  'settings.skipFirstMonth': 'Leave the first month out of the statistics',
+  'settings.skipFirstMonthHint': 'Your first month is usually incomplete: you started partway through it, or entered only some of it. Left out, it does not pull down averages and comparisons. Net worth and your budget are not affected. Saved with the budget.',
+  'analytics.firstMonthLeftOut': '{month} is left out of averages and comparisons: it was your first, incomplete month.',
+  'analytics.firstMonthSetting': 'Change in Settings',
   'settings.language': 'Language',
   'settings.appearance': 'Appearance',
   'settings.theme': 'Theme',

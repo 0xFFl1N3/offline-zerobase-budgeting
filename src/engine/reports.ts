@@ -19,6 +19,24 @@ export function firstMonthWithData(state: BudgetState): Month | undefined {
   return first;
 }
 
+/**
+ * The month the statistics leave out: the budget's first month, which is usually incomplete (started mid-month,
+ * only part of it entered) and would pull averages and comparisons down. None when the setting keeps it.
+ */
+export function skippedFirstMonth(state: BudgetState, keepFirstMonth: boolean): Month | undefined {
+  return keepFirstMonth ? undefined : firstMonthWithData(state);
+}
+
+/**
+ * The months of an over-time report without the skipped first month and the empty months before it. Unchanged when
+ * the range starts later, or when nothing would be left (the first month is the only one so far).
+ */
+export function withoutFirstMonth(months: Month[], skip: Month | undefined): Month[] {
+  if (skip === undefined || months.length === 0 || months[0]! > skip) return months;
+  const rest = months.filter((m) => m > skip);
+  return rest.length > 0 ? rest : months;
+}
+
 /** Every month of the range, oldest first, ending at `toMonth`. "All time" starts at the first month with data. */
 export function reportMonths(state: BudgetState, range: RangeKey, toMonth: Month): Month[] {
   let from: Month;

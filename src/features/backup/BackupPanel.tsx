@@ -21,7 +21,7 @@ export function BackupPanel({ variant = 'sidebar' }: { variant?: 'sidebar' | 'ca
   const status = backupStatus(lastBackupAt, state.accounts.length > 0);
 
   const exportFile = () => {
-    const json = serializeBackup(createBackup(state, currency, new Date(), demo));
+    const json = serializeBackup(createBackup(state, currency, new Date(), demo, useBudgetStore.getState().keepFirstMonth));
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;

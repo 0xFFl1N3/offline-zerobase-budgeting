@@ -2,6 +2,13 @@
 
 All notable changes to the budgeting app, one entry per update, newest first. The short release notes shown in the app are in RELEASES.md.
 
+## 0.20.4 – 2026-12-02
+
+### Added
+- New setting "Leave the first month out of the statistics", on by default. The budget's first month is usually incomplete (started partway through, only some of it entered), so it is left out of income vs. spending, the trend, top payees and the monthly average. Net worth, Age of money and the budget itself keep it. If the first month is the only one so far, it stays in.
+- When the period shown in Statistics would include the first month, a note says it was left out and links to the setting.
+- The setting is saved with the budget and in backups. The sample data keeps its first month, which is complete.
+
 ## 0.20.3 – 2026-12-02
 
 ### Changed

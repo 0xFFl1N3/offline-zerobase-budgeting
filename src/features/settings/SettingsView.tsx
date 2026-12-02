@@ -14,6 +14,8 @@ export function SettingsView() {
   const currency = useBudgetStore((s) => s.currency);
   const setCurrency = useBudgetStore((s) => s.setCurrency);
   const clearAllData = useBudgetStore((s) => s.clearAllData);
+  const keepFirstMonth = useBudgetStore((s) => s.keepFirstMonth);
+  const setKeepFirstMonth = useBudgetStore((s) => s.setKeepFirstMonth);
   const [theme, setTheme] = useState<ThemePreference>(loadPreference);
   const [clearing, setClearing] = useState(false);
   const [typed, setTyped] = useState('');
@@ -60,6 +62,15 @@ export function SettingsView() {
           <option value="USD">{t('currency.USD')}</option>
         </select>
         <p className="mt-2 text-xs text-slate-500">{t('settings.currencyHint')}</p>
+      </div>
+
+      <div className="rounded-lg bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">{t('settings.statistics')}</h2>
+        <label className="mt-3 flex items-center gap-2.5 text-sm">
+          <input {...NO_AUTOFILL} type="checkbox" className="tick" checked={!keepFirstMonth} onChange={(e) => void setKeepFirstMonth(!e.target.checked)} />
+          {t('settings.skipFirstMonth')}
+        </label>
+        <p className="mt-2 text-xs text-slate-500">{t('settings.skipFirstMonthHint')}</p>
       </div>
 
       <BackupPanel variant="card" />

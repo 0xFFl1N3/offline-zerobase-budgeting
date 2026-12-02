@@ -41,6 +41,9 @@ export interface BudgetStore {
   lastBackupAt: string | null;
   /** The budget is the sample data from the setup screen. */
   demo: boolean;
+  /** Statistics include the first month (setting; off by default). */
+  keepFirstMonth: boolean;
+  setKeepFirstMonth: (keep: boolean) => Promise<void>;
   /** The latest delete, until it is undone, dismissed or another change is made. */
   undo: UndoEntry | null;
   /** A failed save or load, shown in the error bar until dismissed. */
@@ -52,7 +55,7 @@ export interface BudgetStore {
   dismissUndo: () => void;
   load: () => Promise<void>;
   /** The budget as saved in the database (not this tab's copy), e.g. for backups. */
-  readSaved: () => Promise<{ state: BudgetState; currency: Currency; demo: boolean }>;
+  readSaved: () => Promise<{ state: BudgetState; currency: Currency; demo: boolean; keepFirstMonth: boolean }>;
   /** Fills the empty app with a year of sample data, through the same checks as restoring a backup. */
   startDemo: (language: DemoLanguage) => Promise<void>;
   completeSetup: (input: { accountName: string; initialBalance: Cents; currency: Currency }) => Promise<void>;
@@ -193,6 +196,7 @@ export function createBudgetStore(db: BudgetDB, startMonth: Month = currentMonth
       currency: get().currency,
       lastBackupAt: get().lastBackupAt,
       demo: get().demo,
+      keepFirstMonth: get().keepFirstMonth,
       ...changes,
     });
     const undoable = async (kind: UndoKind, run: () => Promise<BudgetState>) => {
@@ -238,6 +242,7 @@ export function createBudgetStore(db: BudgetDB, startMonth: Month = currentMonth
     month: startMonth,
     lastBackupAt: null,
     demo: false,
+    keepFirstMonth: false,
     undo: null,
     problem: null,
     reportProblem: (problem) => set({ problem }),
@@ -253,12 +258,12 @@ export function createBudgetStore(db: BudgetDB, startMonth: Month = currentMonth
 
     readSaved: async () => {
       const { state, settings } = await repo.loadAll(db);
-      return { state, currency: settings.currency, demo: settings.demo };
+      return { state, currency: settings.currency, demo: settings.demo, keepFirstMonth: settings.keepFirstMonth };
     },
 
     load: async () => {
       const { state, settings } = await repo.loadAll(db);
-      set({ state, currency: settings.currency, lastBackupAt: settings.lastBackupAt, demo: settings.demo, ready: true });
+      set({ state, currency: settings.currency, lastBackupAt: settings.lastBackupAt, demo: settings.demo, keepFirstMonth: settings.keepFirstMonth, ready: true });
     },
 
     completeSetup: async ({ accountName, initialBalance, currency }) => {
@@ -540,24 +545,29 @@ export function createBudgetStore(db: BudgetDB, startMonth: Month = currentMonth
     restoreCategory: (id) => applyArchive(setCategoryArchived(get().state, id, false)),
     restoreGroup: (id) => applyArchive(setGroupArchived(get().state, id, false)),
 
+    setKeepFirstMonth: async (keepFirstMonth) => {
+      await repo.saveSettings(db, settingsNow({ keepFirstMonth }));
+      set({ keepFirstMonth });
+    },
+
     setCurrency: async (currency) => {
       await repo.saveSettings(db, settingsNow({ currency }));
       set({ currency });
     },
 
     clearAllData: async () => {
-      await repo.replaceAll(db, emptyState(), settingsNow({ lastBackupAt: null, demo: false }));
+      await repo.replaceAll(db, emptyState(), settingsNow({ lastBackupAt: null, demo: false, keepFirstMonth: false }));
       set({ state: emptyState(), lastBackupAt: null, demo: false });
     },
 
     importBackup: async (backup) => {
-      const settings = settingsNow({ currency: backup.settings.currency, demo: backup.settings.demo === true });
+      const settings = settingsNow({ currency: backup.settings.currency, demo: backup.settings.demo === true, keepFirstMonth: backup.settings.keepFirstMonth === true });
       await repo.replaceAll(db, backup.data, settings);
-      set({ state: backup.data, currency: settings.currency, demo: settings.demo });
+      set({ state: backup.data, currency: settings.currency, demo: settings.demo, keepFirstMonth: settings.keepFirstMonth });
     },
 
     startDemo: async (language) => {
-      const parsed = parseBackup(serializeBackup(createBackup(buildDemo(toISODate(), language), 'EUR', new Date(), true)));
+      const parsed = parseBackup(serializeBackup(createBackup(buildDemo(toISODate(), language), 'EUR', new Date(), true, true)));
       if (!parsed.ok) throw new Error(parsed.error);
       await get().importBackup(parsed.backup);
     },

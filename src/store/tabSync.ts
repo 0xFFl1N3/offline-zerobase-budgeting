@@ -53,7 +53,7 @@ export function connectTabs(store: StoreApi<BudgetStore>, options: TabSyncOption
 
   store.subscribe((now, prev) => {
     if (reloading || !now.ready || !prev.ready) return;
-    if (now.state === prev.state && now.currency === prev.currency && now.lastBackupAt === prev.lastBackupAt) return;
+    if (now.state === prev.state && now.currency === prev.currency && now.lastBackupAt === prev.lastBackupAt && now.keepFirstMonth === prev.keepFirstMonth) return;
     seen = Date.now();
     try {
       storage?.setItem(CHANGED_KEY, String(seen));

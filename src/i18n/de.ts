@@ -51,6 +51,11 @@ export const de: Messages = {
   'setup.errorBalance': 'Gib den aktuellen Kontostand ein, z. B. 1500 oder 1.500,00.',
 
   // Settings
+  'settings.statistics': 'Statistik',
+  'settings.skipFirstMonth': 'Ersten Monat in der Statistik weglassen',
+  'settings.skipFirstMonthHint': 'Dein erster Monat ist meist unvollständig: Du hast mittendrin angefangen oder nur einen Teil eingetragen. Weggelassen zieht er Durchschnitte und Vergleiche nicht nach unten. Vermögen und Budget bleiben unberührt. Wird mit dem Budget gespeichert.',
+  'analytics.firstMonthLeftOut': '{month} ist bei Durchschnitten und Vergleichen nicht dabei: Es war dein erster, unvollständiger Monat.',
+  'analytics.firstMonthSetting': 'In den Einstellungen ändern',
   'settings.language': 'Sprache',
   'settings.appearance': 'Darstellung',
   'settings.theme': 'Design',

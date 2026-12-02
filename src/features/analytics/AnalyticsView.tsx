@@ -4,7 +4,7 @@ import { formatMoney } from '../../engine/money.ts';
 import { formatMonth, formatMonthRange } from '../../engine/months.ts';
 import { useBudgetStore } from '../../store/budgetStore.ts';
 import { monthsAsDates, useNavigation } from '../../store/navigation.ts';
-import { biggestCategory, incomeVsSpending, netWorth, reportMonths, spendingTrend, topPayees, type RangeKey, type TrendTarget } from '../../engine/reports.ts';
+import { biggestCategory, incomeVsSpending, netWorth, reportMonths, skippedFirstMonth, spendingTrend, topPayees, withoutFirstMonth, type RangeKey, type TrendTarget } from '../../engine/reports.ts';
 import { t } from '../../i18n/i18n.ts';
 import { useIsDark } from '../../theme.ts';
 import { AgeOfMoneyCard } from './AgeOfMoneyCard.tsx';
@@ -39,8 +39,12 @@ export function AnalyticsView() {
   const month = useBudgetStore((s) => s.month);
   const shiftMonth = useBudgetStore((s) => s.shiftMonth);
   const [groupBy, setGroupBy] = useState<GroupBy>('category');
+  const keepFirstMonth = useBudgetStore((s) => s.keepFirstMonth);
+  const setTab = useNavigation((s) => s.setTab);
+  // The budget's first month is left out of averages and comparisons, unless the setting keeps it.
+  const skip = skippedFirstMonth(state, keepFirstMonth);
 
-  const reports = useMemo(() => KINDS.map((k) => spendingReport(state, k, month, groupBy)), [state, month, groupBy]);
+  const reports = useMemo(() => KINDS.map((k) => spendingReport(state, k, month, groupBy, skip)), [state, month, groupBy, skip]);
   // Year to date first: it contains every slice the other two can show, so colours stay put across the charts.
   const dark = useIsDark();
   const colors = useMemo(() => buildColorMap([reports[1]!, reports[0]!, reports[2]!], dark), [reports, dark]);
@@ -48,18 +52,21 @@ export function AnalyticsView() {
 
   const [range, setRange] = useState<RangeKey>('12');
   const months = useMemo(() => reportMonths(state, range, month), [state, range, month]);
-  const incomeRows = useMemo(() => incomeVsSpending(state, months), [state, months]);
+  // Net worth and Age of money keep every month: balances at the end of the first month were real.
+  const compared = useMemo(() => withoutFirstMonth(months, skip), [months, skip]);
+  const skipNoted = skip !== undefined && (compared.length !== months.length || reports[2]!.fromMonth > `${month.slice(0, 4)}-01`);
+  const incomeRows = useMemo(() => incomeVsSpending(state, compared), [state, compared]);
   const worthRows = useMemo(() => netWorth(state, months), [state, months]);
   // Until a category is picked, the trend shows the one with the most spending in the range.
   const [pickedTrend, setPickedTrend] = useState<TrendTarget | null>(null);
   const trendTarget = useMemo<TrendTarget | null>(() => {
     if (pickedTrend) return pickedTrend;
-    const id = biggestCategory(state, months);
+    const id = biggestCategory(state, compared);
     return id ? { kind: 'category', id } : null;
-  }, [pickedTrend, state, months]);
-  const payees = useMemo(() => topPayees(state, months), [state, months]);
+  }, [pickedTrend, state, compared]);
+  const payees = useMemo(() => topPayees(state, compared), [state, compared]);
   const showTransactions = useNavigation((s) => s.showTransactions);
-  const trendRows = useMemo(() => (trendTarget ? spendingTrend(state, months, trendTarget) : []), [state, months, trendTarget]);
+  const trendRows = useMemo(() => (trendTarget ? spendingTrend(state, compared, trendTarget) : []), [state, compared, trendTarget]);
 
   const toggle = (value: GroupBy, label: string) => (
     <button
@@ -87,6 +94,13 @@ export function AnalyticsView() {
       </div>
 
       <p className="mt-2 text-xs text-slate-500">{t('analytics.clickHint')}</p>
+
+      {skipNoted && (
+        <p className="mt-4 rounded bg-slate-100 p-3 text-sm text-slate-700">
+          {t('analytics.firstMonthLeftOut', { month: formatMonth(skip!) })}{' '}
+          <button type="button" onClick={() => setTab('settings')} className="text-sky-700 hover:underline">{t('analytics.firstMonthSetting')}</button>
+        </p>
+      )}
 
       {uncategorized > 0 && (
         <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">
@@ -139,7 +153,7 @@ export function AnalyticsView() {
         <IncomeSpendingChart rows={incomeRows} currency={currency} />
         <NetWorthChart rows={worthRows} currency={currency} />
         <TrendChart state={state} target={trendTarget} onTarget={setPickedTrend} rows={trendRows} currency={currency} />
-        <TopPayees data={payees} currency={currency} onPick={(payee) => showTransactions({ search: payee, ...monthsAsDates(months[0]!, months.at(-1)!) })} />
+        <TopPayees data={payees} currency={currency} onPick={(payee) => showTransactions({ search: payee, ...monthsAsDates(compared[0]!, compared.at(-1)!) })} />
         <AgeOfMoneyCard state={state} months={months} currency={currency} />
       </div>
     </section>
